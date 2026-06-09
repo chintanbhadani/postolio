@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpException,
   Param,
   Post,
   Put,
@@ -130,7 +131,7 @@ export class IntegrationsController {
     @Body('additionalSettings') body: string
   ) {
     if (typeof body !== 'string') {
-      throw new Error('Invalid body');
+      throw new HttpException('Invalid body', 400);
     }
 
     await this._integrationService.updateProviderSettings(org.id, id, body);
@@ -146,14 +147,14 @@ export class IntegrationsController {
       id
     );
     if (!integration) {
-      throw new Error('Invalid integration');
+      throw new HttpException('Invalid integration', 400);
     }
 
     const manager = this._integrationManager.getSocialIntegration(
       integration.providerIdentifier
     );
     if (!manager.changeProfilePicture && !manager.changeNickname) {
-      throw new Error('Invalid integration');
+      throw new HttpException('Invalid integration', 400);
     }
 
     const { url } = manager.changeProfilePicture
@@ -205,14 +206,14 @@ export class IntegrationsController {
         .getAllowedSocialsIntegrations()
         .includes(integration)
     ) {
-      throw new Error('Integration not allowed');
+      throw new HttpException('Integration not allowed', 400);
     }
 
     const integrationProvider =
       this._integrationManager.getSocialIntegration(integration);
 
     if (integrationProvider.externalUrl && !externalUrl) {
-      throw new Error('Missing external url');
+      throw new HttpException('Missing external url', 400);
     }
 
     try {
@@ -272,7 +273,7 @@ export class IntegrationsController {
       body.id
     );
     if (!getIntegration) {
-      throw new Error('Invalid integration');
+      throw new HttpException('Invalid integration', 400);
     }
 
     let newList: any[] | { none: true } = [];
@@ -328,14 +329,14 @@ export class IntegrationsController {
       body.id
     );
     if (!getIntegration) {
-      throw new Error('Invalid integration');
+      throw new HttpException('Invalid integration', 400);
     }
 
     const integrationProvider = this._integrationManager.getSocialIntegration(
       getIntegration.providerIdentifier
     );
     if (!integrationProvider) {
-      throw new Error('Invalid provider');
+      throw new HttpException('Invalid provider', 400);
     }
 
     // @ts-ignore
@@ -375,7 +376,7 @@ export class IntegrationsController {
         return false;
       }
     }
-    throw new Error('Function not found');
+    throw new HttpException('Function not found', 400);
   }
 
   @Post('/disable')

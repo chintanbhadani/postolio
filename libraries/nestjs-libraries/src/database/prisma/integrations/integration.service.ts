@@ -110,11 +110,19 @@ export class IntegrationService {
     timezone?: number,
     customInstanceDetails?: string
   ) {
-    const uploadedPicture = picture
-      ? picture?.indexOf('imagedelivery.net') > -1
-        ? picture
-        : await this.storage.uploadSimple(picture)
-      : undefined;
+    let uploadedPicture = undefined;
+    if (picture) {
+      if (picture.indexOf('imagedelivery.net') > -1) {
+        uploadedPicture = picture;
+      } else {
+        try {
+          uploadedPicture = await this.storage.uploadSimple(picture);
+        } catch (err) {
+          console.error('Failed to upload integration picture:', err);
+          uploadedPicture = picture;
+        }
+      }
+    }
 
     return this._integrationRepository.createOrUpdateIntegration(
       additionalSettings,
@@ -259,7 +267,7 @@ export class IntegrationService {
       !!process.env.STRIPE_PUBLISHABLE_KEY &&
       integrations.length >= totalChannels
     ) {
-      throw new Error('You have reached the maximum number of channels');
+      throw new HttpException('You have reached the maximum number of channels', 400);
     }
 
     return this._integrationRepository.enableChannel(org, id);
@@ -304,10 +312,15 @@ export class IntegrationService {
       );
     }
 
-    const getIntegrationInformation = await provider.fetchPageInformation(
-      getIntegration.token,
-      data
-    );
+    let getIntegrationInformation: any;
+    try {
+      getIntegrationInformation = await provider.fetchPageInformation(
+        getIntegration.token,
+        data
+      );
+    } catch (err: any) {
+      throw new HttpException(err.message || 'Page not found', HttpStatus.BAD_REQUEST);
+    }
 
     await this.checkForDeletedOnceAndUpdate(
       org,
@@ -335,7 +348,7 @@ export class IntegrationService {
     const getIntegration = await this.getIntegrationById(org.id, integration);
 
     if (!getIntegration) {
-      throw new Error('Invalid integration');
+      throw new HttpException('Invalid integration', 400);
     }
 
     if (getIntegration.type !== 'social') {

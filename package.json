@@ -329,6 +329,9 @@
     },
     "onlyBuiltDependencies": [
       "bcrypt"
-    ]
+    ],
+    "patchedDependencies": {
+      "@nestjs/cli": "patches/@nestjs__cli.patch"
+    }
   }
 }

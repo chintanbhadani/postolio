@@ -51,7 +51,7 @@ export class NoAuthIntegrationsController {
         .getAllowedSocialsIntegrations()
         .includes(integration)
     ) {
-      throw new Error('Integration not allowed');
+      throw new HttpException('Integration not allowed', 400);
     }
 
     const integrationProvider =
@@ -61,15 +61,18 @@ export class NoAuthIntegrationsController {
       ? 'none'
       : await ioRedis.get(`login:${body.state}`);
     if (!getCodeVerifier) {
-      throw new Error('Invalid state');
+      throw new HttpException('Invalid state', 400);
     }
 
     const organization = await ioRedis.get(`organization:${body.state}`);
     if (!organization) {
-      throw new Error('Organization not found');
+      throw new HttpException('Organization not found', 400);
     }
 
     const org = await this._organizationService.getOrgById(organization);
+    if (!org) {
+      throw new HttpException('Organization not found in DB', 400);
+    }
 
     if (!integrationProvider.customFields) {
       await ioRedis.del(`login:${body.state}`);
@@ -319,12 +322,12 @@ export class NoAuthIntegrationsController {
   @Post('/public/provider/:id/connect')
   async saveProviderPage(@Param('id') id: string, @Body() body: any) {
     if (!body.state) {
-      throw new Error('Invalid state');
+      throw new HttpException('Invalid state', 400);
     }
 
     const organization = await ioRedis.get(`organization:${body.state}`);
     if (!organization) {
-      throw new Error('Organization not found');
+      throw new HttpException('Organization not found', 400);
     }
 
     const org = await this._organizationService.getOrgById(organization);

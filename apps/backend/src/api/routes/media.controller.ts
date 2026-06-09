@@ -106,7 +106,8 @@ export class MediaController {
     @GetOrgFromRequest() org: Organization,
     @Req() req: Request,
     @Body('name') name: string,
-    @Body('originalName') originalName: string
+    @Body('originalName') originalName: string,
+    @Body('path') path?: string
   ) {
     if (!name) {
       return false;
@@ -114,7 +115,7 @@ export class MediaController {
     return this._mediaService.saveFile(
       org.id,
       name,
-      process.env.CLOUDFLARE_BUCKET_URL + '/' + name,
+      path || process.env.CLOUDFLARE_BUCKET_URL + '/' + name,
       originalName || undefined
     );
   }

@@ -215,18 +215,11 @@ export function useUppyUploader(props: {
         return orderA - orderB;
       });
 
-      if (storageProvider === 'local') {
-        setLocked(false);
-        fileOrderIndex = 0;
-        onUploadSuccess(sortedSuccessful.map((p) => p.response.body));
-        return;
-      }
-
       if (transloadit.length > 0) {
-        // @ts-ignore
+        // @ts-expect-error
         const allRes = result.transloadit[0].results;
         const toSave = uniqBy<{ name: string; originalName: string; order: number }>(
-          // @ts-ignore
+          // @ts-expect-error
           Object.values(allRes).flatMap((p: any[]) => {
             return p.flatMap((item) => ({
               name: item.url.split('/').pop(),
@@ -264,9 +257,34 @@ export function useUppyUploader(props: {
         return;
       }
 
+      const loadAllMedia = (
+        await Promise.all(
+          sortedSuccessful.map(async (p) => {
+            const { url, filename } = (p.response?.body || {}) as { url?: string; filename?: string };
+            const originalName = p.name;
+            const order = +((p.meta as { addedOrder?: number })?.addedOrder ?? 0);
+            return {
+              file: await (
+                await fetch('/media/save-media', {
+                  method: 'POST',
+                  body: JSON.stringify({
+                    name: filename || url?.split('/').pop(),
+                    originalName,
+                    path: url,
+                  }),
+                })
+              ).json(),
+              order,
+            };
+          })
+        )
+      )
+        .sort((a, b) => a.order - b.order)
+        .map((p) => p.file);
+
       setLocked(false);
       fileOrderIndex = 0;
-      onUploadSuccess(sortedSuccessful.map((p) => p.response.body.saved));
+      onUploadSuccess(loadAllMedia);
     });
     uppy2.on('upload-success', (file, response) => {
       // @ts-ignore
@@ -274,7 +292,7 @@ export function useUppyUploader(props: {
         // @ts-ignore
         progress: uppy2.getState().files[file.id].progress,
         // @ts-ignore
-        uploadURL: response.body.Location,
+        uploadURL: (response?.body as any)?.url,
         response: response,
         isPaused: false,
       });

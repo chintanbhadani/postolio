@@ -1,0 +1,13 @@
+diff --git a/actions/start.action.js b/actions/start.action.js
+index 7ecedbd9c9314add1ad1576ab0cdae33b47c208d..43a24d0bf00f94fd6d1df698bfeaa188890a053b 100644
+--- a/actions/start.action.js
++++ b/actions/start.action.js	
+@@ -98,7 +98,7 @@ class StartAction extends build_action_1.BuildAction {
+                 .map((arg) => JSON.stringify(arg));
+         }
+         outputFilePath =
+-            outputFilePath.indexOf(' ') >= 0 ? `"${outputFilePath}"` : outputFilePath;
++            (outputFilePath.indexOf(' ') >= 0 && options.shell) ? `"${outputFilePath}"` : outputFilePath;
+         const processArgs = [outputFilePath, ...childProcessArgs];
+         if (debug) {
+             const inspectFlag = typeof debug === 'string' ? `--inspect=${debug}` : '--inspect';

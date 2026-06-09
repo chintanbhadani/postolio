@@ -45,6 +45,7 @@ class CloudflareStorage implements IUploadProvider {
         accessKeyId: accessKey,
         secretAccessKey: secretKey,
       },
+      forcePathStyle: true,
       requestChecksumCalculation: 'WHEN_REQUIRED',
     });
 
@@ -106,7 +107,6 @@ class CloudflareStorage implements IUploadProvider {
       Key: `${id}.${extension}`,
       Body: body,
       ContentType: safeContentType,
-      ChecksumMode: 'DISABLED',
     };
 
     const command = new PutObjectCommand({ ...params });
@@ -128,7 +128,6 @@ class CloudflareStorage implements IUploadProvider {
       // Create the PutObjectCommand to upload the file to Cloudflare R2
       const command = new PutObjectCommand({
         Bucket: this._bucketName,
-        ACL: 'public-read',
         Key: `${id}.${extension}`,
         Body: file.buffer,
         ContentType: safeContentType,
